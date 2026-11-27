@@ -1,0 +1,29 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "streetlight": {
+      "v1": {
+        "telemetry": {
+          ".read": "auth != null && (auth.uid === '39Zj6Tgsf4RYy9SbpUdJzAXpf6G3' || auth.uid === 'eg0jHHE7UwdxV3MiyzLuWBJ6BVv2' || auth.uid === 'NRSXWLDS0oSa0wn3SThuN25W1YY2')",
+          ".write": "auth != null && auth.uid === 'NRSXWLDS0oSa0wn3SThuN25W1YY2'",
+          ".validate": "newData.hasChildren(['gateway', 'nodes', 'updatedAt']) && newData.child('updatedAt').isNumber()"
+        },
+        "commands": {
+          ".read": "auth != null && (auth.uid === '39Zj6Tgsf4RYy9SbpUdJzAXpf6G3' || auth.uid === 'eg0jHHE7UwdxV3MiyzLuWBJ6BVv2' || auth.uid === 'NRSXWLDS0oSa0wn3SThuN25W1YY2')",
+          "$commandId": {
+            ".write": "auth != null && (auth.uid === '39Zj6Tgsf4RYy9SbpUdJzAXpf6G3' || auth.uid === 'eg0jHHE7UwdxV3MiyzLuWBJ6BVv2') && !data.exists()",
+            ".validate": "newData.hasChildren(['type','requestedBy','createdAt']) && newData.child('requestedBy').val() === auth.uid && newData.child('createdAt').isNumber() && newData.child('createdAt').val() > now - 300000 && newData.child('createdAt').val() < now + 300000 && ((newData.child('type').val() === 'node' && newData.hasChildren(['node','pwm']) && newData.child('node').isNumber() && newData.child('node').val() >= 0 && newData.child('node').val() <= 5 && newData.child('pwm').isNumber() && newData.child('pwm').val() >= 0 && newData.child('pwm').val() <= 100) || (newData.child('type').val() === 'mode' && (newData.child('mode').val() === 'CHASE' || newData.child('mode').val() === 'ALLON' || newData.child('mode').val() === 'ALLOFF' || newData.child('mode').val() === 'STOP' || newData.child('mode').val() === 'AUTO')))"
+          }
+        },
+        "results": {
+          ".read": "auth != null && (auth.uid === '39Zj6Tgsf4RYy9SbpUdJzAXpf6G3' || auth.uid === 'eg0jHHE7UwdxV3MiyzLuWBJ6BVv2' || auth.uid === 'NRSXWLDS0oSa0wn3SThuN25W1YY2')",
+          "$commandId": {
+            ".write": "auth != null && auth.uid === 'NRSXWLDS0oSa0wn3SThuN25W1YY2'",
+            ".validate": "newData.hasChildren(['state','requestId','updatedAt']) && newData.child('state').isString() && newData.child('requestId').isNumber() && newData.child('updatedAt').isNumber()"
+          }
+        }
+      }
+    }
+  }
+}

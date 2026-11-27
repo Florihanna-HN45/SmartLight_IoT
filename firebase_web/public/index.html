@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="theme-color" content="#eaf0f7"/>
+  <title>LumiLink SCADA · Smart Street Light</title>
+  <meta name="description" content="SCADA giám sát và điều khiển hệ thống đèn đường STM32 CC1101 qua ESP32-S3 Firebase"/>
+  <link rel="stylesheet" href="./style.css?v=4.1"/>
+</head>
+<body>
+  <section id="login-overlay" class="login-overlay" aria-label="Đăng nhập hệ thống">
+    <form id="login-form" class="login-card">
+      <div class="brand-line">✳ <b>LumiLink</b> <span>SCADA / IoT</span></div>
+      <h1>Đăng nhập hệ thống</h1>
+      <p>Điều khiển đèn đường qua Firebase. Chỉ sử dụng tài khoản Admin được cấp quyền.</p>
+      <label for="login-email">Email</label><input required id="login-email" type="email" autocomplete="username" placeholder="admin@example.com"/>
+      <label for="login-password">Mật khẩu</label><input required id="login-password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu Firebase"/>
+      <button id="login-btn" type="submit" class="btn btn-primary full">Đăng nhập</button>
+      <button id="forgot-btn" type="button" class="btn-link">Quên mật khẩu? Gửi liên kết khôi phục</button>
+      <p id="login-message" class="small-note" role="status" aria-live="polite"></p>
+      <p class="login-foot">Năm lần đăng nhập sai sẽ tạm khóa giao diện này 60 giây. Đây không phải cơ chế khóa tài khoản phía máy chủ.</p>
+    </form>
+  </section>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><span class="logo">✳</span> <strong>LumiLink</strong> <em>SCADA</em><span class="tag">STM32 + ESP32-S3</span></div>
+      <div class="top-mid"><span id="live-pill" class="micro-pill">● Đang kết nối</span><span id="mode-top">Chế độ: —</span><span class="micro-pill">Firebase RTDB</span></div>
+      <div class="top-right"><span id="clock">--:--:--</span><span id="user-badge" class="micro-pill">🔒 Chưa đăng nhập</span><button id="logout-btn" class="btn btn-xs">Đăng xuất</button><button id="theme-btn" class="btn btn-xs" title="Đổi giao diện">◐</button></div>
+    </header>
+    <div id="demo-banner" class="banner demo-banner" hidden>CHẾ ĐỘ DEMO — dữ liệu minh họa, các nút không gửi lệnh đến thiết bị thật. <a href="./">Chuyển về chế độ thật</a></div>
+    <div class="dashboard">
+      <main class="main-area">
+        <section class="stats" aria-label="Tổng quan tuyến">
+          <div class="stat"><span class="st-icon blue">▦</span><div><label>SỐ TRẠM HIỂN THỊ</label><strong id="stat-total">6</strong><small>có thể chọn đến 100</small></div></div>
+          <div class="stat"><span class="st-icon green">◉</span><div><label>ĐANG TRỰC TUYẾN</label><strong id="stat-online">0</strong><small>STATUS còn hiệu lực</small></div></div>
+          <div class="stat"><span class="st-icon red">⊗</span><div><label>LỖI ĐÈN / CẢNH BÁO</label><strong id="stat-fault">0</strong><small>dựa trên cờ firmware</small></div></div>
+          <div class="stat"><span class="st-icon amber">△</span><div><label>RF YẾU</label><strong id="stat-weak">0</strong><small>RSSI ≤ −90 dBm</small></div></div>
+          <div class="stat"><span class="st-icon teal">↗</span><div><label>KHÔNG TRỰC TUYẾN</label><strong id="stat-offline">0</strong><small>chưa nhận STATUS mới</small></div></div>
+          <div class="stat"><span class="st-icon cyan">✓</span><div><label>TỈ LỆ XÁC NHẬN</label><strong id="stat-rate">—</strong><small>OK / (OK + Fail)</small></div></div>
+        </section>
+        <section class="panel topology-panel">
+          <div class="panel-head"><div><h2>⚯ Sơ đồ tuyến & Bus SCADA</h2><p>RF CC1101 · Node 0 là Gateway RF · Sơ đồ các trạm trong trang đang xem</p></div>
+            <div class="legend"><i class="dot green"></i>Trực tuyến <i class="dot red"></i>Sự cố <i class="dot gray"></i>Chưa kết nối</div></div>
+          <div class="route-subline"><span id="route-info">TRẠM GỐC: NODE 0 / UART 115200</span><span id="route-count">0/6 LIÊN LẠC</span></div>
+          <div class="topology-strip" id="topology" aria-label="Sơ đồ tuyến các node"></div>
+          <div class="topology-foot"><span>▰ Nguồn điện / RF Mesh — thứ tự node, không suy diễn đường đi thực từ RSSI</span>
+            <div><button id="route-prev" class="btn btn-xs">←</button><span id="route-page">1/1</span><button id="route-next" class="btn btn-xs">→</button></div></div>
+        </section>
+        <section class="panel workspace-panel">
+          <div class="tabbar"><button class="tab active" data-tab="table">☷ Bảng viễn trắc</button><button class="tab" data-tab="chart">▥ Biểu đồ dòng / RSSI</button><button class="tab" data-tab="audit">⌁ Nhật ký lệnh & sự cố</button><button class="tab" data-tab="schedule">◷ Lịch vận hành</button></div>
+          <div id="table-view" class="tab-content">
+            <div class="toolbar"><div class="filters"><button class="filter active" data-filter="all">Tất cả</button><button class="filter" data-filter="online">Trực tuyến</button><button class="filter" data-filter="alarm">Có cảnh báo</button><input id="search" type="search" placeholder="Tìm Node ID..." aria-label="Tìm node"/></div>
+              <div class="export-tools"><label>Quy mô: <select id="capacity"><option value="6">6</option><option value="20">20</option><option value="50">50</option><option value="100">100</option></select></label><label>Dòng/trang: <select id="page-size"><option>10</option><option selected>20</option><option>50</option></select></label><button id="export-csv" class="btn btn-xs">↓ Xuất CSV</button></div></div>
+            <div class="table-wrap"><table><thead><tr><th>TRẠM</th><th>TRẠNG THÁI</th><th>ĐỘ SÁNG PWM</th><th>DÒNG TẢI</th><th>ĐIỆN ÁP PIN</th><th>RF RSSI</th><th>LIÊN LẠC</th></tr></thead><tbody id="table-body"></tbody></table></div>
+            <div class="pager"><span id="rows-info">—</span><div><button id="page-prev" class="btn btn-xs">← Trước</button><span id="page-number">1 / 1</span><button id="page-next" class="btn btn-xs">Tiếp →</button></div></div>
+          </div>
+          <div id="chart-view" class="tab-content" hidden><div class="chart-tools"><label>Node <select id="chart-node"></select></label><label>Dữ liệu <select id="chart-field"><option value="iled">Dòng LED (µA)</option><option value="vbat">Điện áp pin (mV)</option><option value="pwm">PWM (%)</option><option value="rssi">RSSI (dBm)</option></select></label><button id="chart-csv" class="btn btn-xs">↓ CSV phiên làm việc</button></div><canvas id="trend-canvas" height="340"></canvas><p class="small-note">Đồ thị theo dõi phiên trình duyệt hiện tại, tối đa 240 mẫu. Không phải lịch sử lưu trên Cloud.</p></div>
+          <div id="audit-view" class="tab-content" hidden><div class="toolbar"><h3>50 lệnh gần nhất</h3><button id="audit-csv" class="btn btn-xs">↓ Xuất CSV</button></div><div class="table-wrap"><table><thead><tr><th>THỜI GIAN</th><th>LỆNH</th><th>TÀI KHOẢN</th><th>TRẠNG THÁI THỰC</th></tr></thead><tbody id="audit-body"></tbody></table></div><h3>Nhật ký cảnh báo trong phiên</h3><div id="events" class="events"></div></div>
+          <div id="schedule-view" class="tab-content" hidden><div class="banner info-banner">Lịch tự động cố định theo báo cáo SIC 2026 chạy trên <b>ESP32-S3</b> sau khi bấm TỰ ĐỘNG THEO LỊCH. Cần nạp Gateway V4 và Publish Rules hỗ trợ mode AUTO. Khi Internet mất, ESP tiếp tục sử dụng đồng hồ đã đồng bộ NTP và cấu hình đã lưu NVS. Không gửi lịch tự động từ trình duyệt.</div><p class="small-note" id="schedule-ready">Cần ESP32 V4 và Rules cho AUTO.</p><table><thead><tr><th>KHUNG GIỜ</th><th>ĐỘ SÁNG ĐỀ XUẤT</th><th>MỤC ĐÍCH</th></tr></thead><tbody><tr><td>18:00–22:00</td><td>100%</td><td>Cao điểm</td></tr><tr><td>22:00–00:00</td><td>70%</td><td>Tiết giảm</td></tr><tr><td>00:00–04:30</td><td>40%</td><td>Vắng xe</td></tr><tr><td>04:30–05:30</td><td>60%</td><td>Sáng sớm</td></tr><tr><td>05:30–18:00</td><td>0%</td><td>Ban ngày</td></tr></tbody></table></div>
+        </section>
+        <section class="bottom-info"><div id="status-strip" class="banner">Đang tải dữ liệu hệ thống...</div><div class="meta-note">Nguồn: Firebase → ESP32-S3 → UART Node 0 → CC1101 Mesh. Chỉ kết quả <b>confirmed</b> từ node đích mới được coi là điều khiển thành công.</div></section>
+      </main>
+      <aside class="sidebar">
+        <section class="panel side-card"><h2>⚙ Soi trạm & Điều khiển</h2><div class="side-grid"><div><label>TRẠM ĐANG CHỌN</label><strong id="chosen-node">Node 0</strong></div><div><label>ĐỘ SÁNG PWM</label><strong id="chosen-pwm">—</strong></div><div><label>DÒNG TẢI</label><strong id="chosen-current">—</strong></div><div><label>RSSI</label><strong id="chosen-rssi">—</strong></div></div>
+          <div class="alert-summary" id="chosen-health">Đang chờ dữ liệu...</div><div class="control-field"><label for="target-node">NODE MỤC TIÊU</label><select id="target-node"></select></div><div class="control-field"><label for="pwm-slider">ĐỘ SÁNG: <b id="pwm-label">70%</b></label><input id="pwm-slider" type="range" min="0" max="100" value="70" step="1"/></div>
+          <div class="presets"><button data-pwm="0">Tắt</button><button data-pwm="20">20%</button><button data-pwm="50">50%</button><button data-pwm="70" class="selected">70%</button><button data-pwm="100">100%</button></div>
+          <div class="action-row"><button id="refresh-node" class="btn">↻ GET</button><button id="send-node" class="btn btn-primary">✓ SET PWM</button></div><p id="command-hint" class="small-note">Chỉ node được lắp và đang trực tuyến mới nhận lệnh.</p></section>
+        <section class="panel side-card"><h2>▤ Quy mô tuyến</h2><p class="small-note">Chọn số node để xem. Node chưa lắp sẽ được hiển thị xám, không thể gửi lệnh.</p><div class="scale-buttons"><button data-cap="6" class="on">6</button><button data-cap="20">20</button><button data-cap="50">50</button><button data-cap="100">100</button></div><div class="small-note" id="physical-limit">Mạng RF đã có firmware và Rules cho 6 node.</div></section>
+        <section class="panel side-card"><h2>⚡ Điều khiển toàn tuyến</h2><div class="stack"><button class="btn btn-blue" data-mode="ALLON">✧ BẬT TẤT CẢ 70%</button><button class="btn btn-danger" data-mode="ALLOFF">⊗ TẮT TẤT CẢ</button><button class="btn btn-amber" data-mode="CHASE">➤ ĐÈN ĐUỔI 70%</button><button class="btn btn-teal" data-mode="AUTO">◷ TỰ ĐỘNG THEO LỊCH</button><button class="btn" data-mode="STOP">■ DỪNG VÀ TẮT</button></div><p class="small-note">Lệnh chế độ trả về <b>mode_requested</b> chỉ nghĩa là Node 0 chấp nhận; cần quan sát trạng thái và phản hồi thực từng đèn.</p></section>
+        <section class="panel side-card"><h2>⚠ Cảnh báo</h2><div id="alerts" class="alerts"><div class="alert">Chưa có dữ liệu</div></div><div class="stats-mini"><span>GÓI LỆNH PHÁT</span><strong id="cmd-tx">0</strong><span>XÁC NHẬN</span><strong id="cmd-ok">0</strong><span>LỖI</span><strong id="cmd-fail">0</strong></div></section>
+      </aside>
+    </div>
+  </div>
+  <script type="module" src="./app.js?v=4.1"></script>
+</body>
+</html>

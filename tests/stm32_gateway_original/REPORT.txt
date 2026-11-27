@@ -1,0 +1,19 @@
+SMART STREET LIGHT GATEWAY V1 - Kiểm thử tại môi trường tạo mã
+
+PASS: syntax-only C11 cho app.c/gateway_uart.c trên APP_NODE_ID=0..5 (HAL giả lập).
+PASS: test_mesh.c CMD/STATUS 0..5, chiều ngược, nhảy khi mất 1 node.
+PASS: test_recovery.c khôi phục Node 1..4 khi có sóng trở lại.
+PASS: test_cmd_reordering.c chống drop sai đích.
+PASS: test_loss_stress.c mô phỏng rớt gói 12%.
+PASS: test_gateway_uart.c kiểm tra CRC framing, UART ACK/DONE, ALLON scheduler.
+PASS: HTML javascript node --check và trình duyệt Chromium chạy demo trên desktop/mobile.
+PASS: ESP sketch C++ syntax-only với Arduino mock, không thay thế Arduino IDE thật.
+
+CHƯA THỰC HIỆN:
+- Build thực tế STM32CubeIDE cho STM32G030F6P6 32KB Flash / 8KB SRAM.
+- Compile Arduino ESP32-S3 Core thật và nạp board.
+- Kiểm tra UART dây vật lý ESP32-S3/STM32 thực tế.
+- Kiểm tra sóng RF và toàn hệ thống trên 6 PCB thực tế.
+- Kiểm tra phần màn hình STM32F407 (giai đoạn sau).
+
+GHI CHÚ: HAL/Arduino giả lập chỉ bắt lỗi cú pháp/logic cơ bản, không chứng minh tương thích pin/peripheral và thời gian thực trên bo.

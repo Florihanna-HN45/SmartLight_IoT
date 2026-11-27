@@ -1,0 +1,11 @@
+**/.pio/
+**/build/
+**/Debug/
+**/.cache/
+**/__pycache__/
+**/node_modules/
+esp32_platformio/include/secrets.h
+firebase_web/public/firebase-config.js
+*.bin
+*.elf
+*.map
